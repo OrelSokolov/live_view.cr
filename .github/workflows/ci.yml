@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Library "build": type-check the shard and every spec file for each
+  # desktop target. --no-codegen needs no cross toolchain, only the
+  # target-specific stdlib bindings (flags like :windows / :darwin).
+  compile:
+    name: Compile ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - x86_64-linux-gnu
+          - aarch64-linux-gnu
+          - x86_64-apple-darwin
+          - aarch64-apple-darwin
+          - x86_64-pc-windows-msvc
+          - aarch64-pc-windows-msvc
+    steps:
+      - uses: actions/checkout@v7
+      - uses: crystal-lang/install-crystal@v1
+      - run: shards install
+      - name: Type-check shard and specs
+        run: |
+          set -e
+          crystal build --no-codegen --target "${{ matrix.target }}" src/live_view_cr.cr
+          for spec in spec/*_spec.cr; do
+            crystal build --no-codegen --target "${{ matrix.target }}" "$spec"
+          done
+
+  # The suite is self-contained: ws_spec/oracle_spec start their own
+  # HTTP+WebSocket server on localhost, no external services needed.
+  spec:
+    name: Spec on ${{ matrix.os }} (crystal ${{ matrix.crystal }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, crystal: latest }
+          - { os: ubuntu-latest, crystal: "1.21" } # minimum from shard.yml
+          - { os: macos-latest, crystal: latest }
+          - { os: windows-latest, crystal: latest }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: crystal-lang/install-crystal@v1
+        with:
+          crystal: ${{ matrix.crystal }}
+      - run: shards install
+      - run: crystal spec

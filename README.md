@@ -1,5 +1,7 @@
 # live_view.cr
 
+[![CI](https://github.com/OrelSokolov/live_view.cr/actions/workflows/ci.yml/badge.svg)](https://github.com/OrelSokolov/live_view.cr/actions/workflows/ci.yml)
+
 A Crystal port of the **server side of Phoenix LiveView 1.2.12** (Elixir —
 Rails has no LiveView equivalent, so the oracle is Phoenix itself):
 stateful views living on the server, events over WebSocket, DOM patched
