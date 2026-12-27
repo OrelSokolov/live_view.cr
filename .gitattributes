@@ -1,0 +1,4 @@
+# Keep LF in the working tree on every OS: template fixtures and the
+# oracle transcript are compared byte-for-byte against HTML snapshots,
+# so autocrlf CRLF conversion breaks the specs on Windows runners.
+* text=auto eol=lf
